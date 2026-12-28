@@ -12,6 +12,7 @@
       "connectable": true
     }
   ],
+  "categories": ["appliances_cleaning.cleaning"],
   "codeowners": ["@vemboy200"],
   "config_flow": true,
   "connectivity": ["bluetooth"],
