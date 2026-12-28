@@ -56,7 +56,8 @@
               "returned": "Regresso concluído",
               "interrupted": "Interrompida",
               "error": "Erro",
-              "out_of_water": "Sem água"
+              "out_of_water": "Sem água",
+              "pad_dirty": "Pano de limpeza sujo"
             }
           },
           "source": {
@@ -125,6 +126,7 @@
           "button": "Botão do robô",
           "app": "App ou Home Assistant",
           "work_complete": "Trabalho concluído",
+          "bpc": "Pano de limpeza sujo",
           "home_assistant": "Home Assistant"
         }
       }

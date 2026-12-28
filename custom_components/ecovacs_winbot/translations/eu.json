@@ -56,7 +56,8 @@
               "returned": "Itzulera amaituta",
               "interrupted": "Etenda",
               "error": "Errorea",
-              "out_of_water": "Urik gabe"
+              "out_of_water": "Urik gabe",
+              "pad_dirty": "Garbiketa-zapia zikin dago"
             }
           },
           "source": {
@@ -125,6 +126,7 @@
           "button": "Robotaren botoia",
           "app": "Aplikazioa edo Home Assistant",
           "work_complete": "Lana osatuta",
+          "bpc": "Garbiketa-zapia zikin dago",
           "home_assistant": "Home Assistant"
         }
       }
