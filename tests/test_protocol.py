@@ -73,6 +73,12 @@ def test_parse_stats() -> None:
     assert stats.power_presses is None
 
 
+def test_parse_stats_w1_pro() -> None:
+    """The W1 Pro has its own name for the out-of-water count, and no charge or fall count."""
+    stats = parse_stats({"NoWaterTimes": 3, "cleanCount": 12, "powerCount": 20})
+    assert (stats.no_water_count, stats.charge_count, stats.fall_count) == (3, None, None)
+
+
 def test_parse_stats_buttons() -> None:
     """The mapped key_count positions are named; a short or odd list gives None."""
     stats = parse_stats({"key_count": [1, 13, 11, 0, 152, 0]})

@@ -19,7 +19,7 @@ from .const import TRIGGERS
 from .coordinator import WinbotConfigEntry, WinbotCoordinator
 from .entity import WinbotEntity
 from .winbot import Activity, WinbotStats, WinbotStatus
-from .winbot.products import reports_battery_level
+from .winbot.products import reports_battery_level, reports_charge_and_fall_counts
 
 PARALLEL_UPDATES = 0
 
@@ -70,6 +70,8 @@ class WinbotStatsSensorDescription(SensorEntityDescription):
     """Describe a lifetime statistics sensor."""
 
     value_fn: Callable[[WinbotStats], int | None]
+    # Whether the robot's model has this counter, from its model id.
+    exists_fn: Callable[[str | None], bool] = lambda _: True
 
 
 STATS_SENSORS: tuple[WinbotStatsSensorDescription, ...] = (
@@ -79,6 +81,7 @@ STATS_SENSORS: tuple[WinbotStatsSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda s: s.charge_count,
+        exists_fn=reports_charge_and_fall_counts,
     ),
     WinbotStatsSensorDescription(
         key="no_water_count",
@@ -93,6 +96,7 @@ STATS_SENSORS: tuple[WinbotStatsSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda s: s.fall_count,
+        exists_fn=reports_charge_and_fall_counts,
     ),
 )
 
@@ -110,7 +114,7 @@ async def async_setup_entry(
             WinbotSignalSensor(coordinator),
             WinbotLastTriggerSensor(coordinator),
             *(WinbotSensor(coordinator, d) for d in SENSORS if d.exists_fn(coordinator.model_id)),
-            *(WinbotStatsSensor(coordinator, d) for d in STATS_SENSORS),
+            *(WinbotStatsSensor(coordinator, d) for d in STATS_SENSORS if d.exists_fn(coordinator.model_id)),
         ]
     )
 

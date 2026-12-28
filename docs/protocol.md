@@ -204,7 +204,9 @@ err_data: three arrays of 13 (one value, 1763942912, looks like a Unix timestamp
 
 The Mini 2 sends the same keys with two differences: `low_battery` instead of `lowBattery`, and `clean_sum` has 5 positions instead of 9. After an unplug on the glass, its `low_battery[0]` held a timestamp about 30 s after the unplug.
 
-The integration shows `charge_count`, `no_water_count` and `fall_count` as sensors, since their names say what they count. Diagnostics include the whole reply, to help decode the rest. *Not known:* what most array positions mean, the unit of `glass_area`, what the two `battery_temp` values are, and what `motor_die_count` counts.
+The W1 Pro sends different keys ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)): `powerCount`, `cleanCount`, `day_count`, `rtc_error`, `errorTable`, `powerClock`, `cleanDuration`, `adsorption_duration`, `adsorption_total_times`, `glass_size`, `FrameCount`, `NoFrameCount`, `error_duration` and `NoWaterTimes`. Its owner reports that `NoWaterTimes` is the out-of-water count, `cleanCount` goes up by 1 when a clean starts, and `powerCount` goes up when the robot is switched on. It has no charge or fall count. *Assumed:* `NoWaterTimes` is a plain number like the W2 Pro Omni's `no_water_count`; we haven't seen its value.
+
+The integration shows `charge_count`, `no_water_count` (`NoWaterTimes` on the W1 Pro) and `fall_count` as sensors, since their names say what they count. Diagnostics include the whole reply, to help decode the rest. *Not known:* what most array positions mean, the unit of `glass_area`, what the two `battery_temp` values are, and what `motor_die_count` counts.
 
 Second W2 Pro Omni reading, 2026-11-23 about 4:45 PM local (robot indoors, about 68 °F; 62 °F outside), compared with the first:
 
