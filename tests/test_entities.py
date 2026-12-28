@@ -751,6 +751,41 @@ async def test_no_battery_level(
     assert hass.states.get(plugged_in).state == STATE_ON
 
 
+async def test_w1_pro_battery_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_config_entry: MockConfigEntry,
+    mock_robot: MagicMock,
+) -> None:
+    """A W1 Pro has Battery in percent and Plugged in, and an old Charging sensor is removed."""
+    mock_config_entry.add_to_hass(hass)
+    old_charging = entity_registry.async_get_or_create(
+        Platform.BINARY_SENSOR, "ecovacs_winbot", f"{ADDRESS}_charging", config_entry=mock_config_entry
+    )
+    with patch(
+        "custom_components.ecovacs_winbot.coordinator.bluetooth.async_last_service_info",
+        return_value=make_service_info(ADDRESS, "WINBOT_4xq430_0001"),
+    ):
+        await _setup(
+            hass,
+            mock_config_entry,
+            mock_robot,
+            replace(READY, model_id="4xq430", battery_level=85, charging=None, powered=False),
+        )
+
+    assert entity_registry.async_get(old_charging.entity_id) is None
+    for platform, key, state in (
+        (Platform.SENSOR, "battery", "85"),
+        (Platform.BINARY_SENSOR, "plugged_in", STATE_OFF),
+    ):
+        entity_id = entity_registry.async_get_entity_id(platform, "ecovacs_winbot", f"{ADDRESS}_{key}")
+        assert entity_id is not None
+        assert hass.states.get(entity_id).state == state
+    assert not entity_registry.async_get_entity_id(
+        Platform.BINARY_SENSOR, "ecovacs_winbot", f"{ADDRESS}_battery_low"
+    )
+
+
 async def test_drive(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,

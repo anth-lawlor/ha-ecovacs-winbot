@@ -6,6 +6,10 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Any
 
+from .products import reports_battery_percent
+
+BATTERY_STEPS = 5
+
 
 class CleanMode(StrEnum):
     """Values of `type` in a clean/start command (and of cleanState.router)."""
@@ -30,7 +34,7 @@ class Activity(StrEnum):
 class WinbotStatus:
     """Last known robot status. None means not reported yet."""
 
-    battery_level: int | None = None  # 0-5 steps
+    battery_level: int | None = None  # raw: 0-5 steps, or a percentage (W1 Pro)
     charging: bool | None = None
     powered: bool | None = None  # isEnergize
     battery_low: bool | None = None
@@ -86,8 +90,12 @@ class WinbotStatus:
 
     @property
     def battery_percent(self) -> int | None:
-        """Approximate battery percentage (the robot only reports 5 steps)."""
-        return None if self.battery_level is None else self.battery_level * 20
+        """Battery percentage; approximate on models that only report 5 steps."""
+        if self.battery_level is None:
+            return None
+        if self.battery_level > BATTERY_STEPS or reports_battery_percent(self.model_id):
+            return self.battery_level
+        return self.battery_level * 100 // BATTERY_STEPS
 
     @property
     def firmware_version(self) -> str | None:
@@ -112,6 +120,14 @@ def apply_section(status: WinbotStatus, name: str, data: dict[str, Any]) -> Winb
             "powered": _bool(data.get("isEnergize")),
             "battery_low": _bool(data.get("isLow")),
         }
+        if (
+            changes["battery_level"] == 0
+            and changes["powered"]
+            and (status.model_id is None or reports_battery_percent(status.model_id))
+        ):
+            # The W1 Pro always sends 0 while plugged in, so keep the last reading. Also
+            # skipped until the model is known: a push can arrive before the first getInfo.
+            changes["battery_level"] = None
     elif key == "Adsorption":
         changes = {"attached": _bool(data.get("adsorption"))}
     elif key == "CleanInfo":
@@ -155,7 +171,8 @@ def apply_section(status: WinbotStatus, name: str, data: dict[str, Any]) -> Winb
 
 def apply_info(status: WinbotStatus, data: dict[str, Any]) -> WinbotStatus:
     """Apply a full getInfo reply."""
-    for name, section in data.items():
+    # The model first: what the battery level means depends on it.
+    for name, section in sorted(data.items(), key=lambda item: item[0] != "getRobotInfo"):
         if isinstance(section, dict):
             status = apply_section(status, name, section)
     return status

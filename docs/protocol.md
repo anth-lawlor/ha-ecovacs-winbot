@@ -87,12 +87,12 @@ Request data: `{"timestamp": <unix seconds>}`. One reply carries the whole statu
 
 ### Battery
 
-- `value` is a 5-step level (5 = full, 4 ≈ 80%), not a percentage. The Mini 2 sends no `value`: it runs on mains while cleaning and has only a backup battery.
-- `isCharging` follows the plug on the W2 Pro Omni, not whether the battery is still charging: it stayed 1 after the robot was full (see [Switching off on the charger](#switching-off-on-the-charger-2026-11-23)). On the Mini 2 it stayed 0 in every reading.
-- `isEnergize` stays 1 on the W2 Pro Omni, even unplugged, so its meaning there is unknown. On the Mini 2 it tracks the plug: unplugged mid-clean on the glass, a fresh connection read `isEnergize: 0, isLow: 1, isCharging: 0`.
+- `value` is a 5-step level (5 = full, 4 ≈ 80%), not a percentage, on the W2 Pro Omni. On the W1 Pro it's a percentage while unplugged (one reading so far, 85) and always 0 while plugged in ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). The Mini 2 sends no `value`: it runs on mains while cleaning and has only a backup battery.
+- `isCharging` follows the plug on the W2 Pro Omni, not whether the battery is still charging: it stayed 1 after the robot was full (see [Switching off on the charger](#switching-off-on-the-charger-2026-11-23)). On the Mini 2 it stayed 0 in every reading, and the W1 Pro never sends it.
+- `isEnergize` stays 1 on the W2 Pro Omni, even unplugged, so its meaning there is unknown. On the Mini 2 it tracks the plug: unplugged mid-clean on the glass, a fresh connection read `isEnergize: 0, isLow: 1, isCharging: 0`. It follows the plug on the W1 Pro too.
 - `isLow` is the low-battery flag.
 
-The integration gives models with a level a Battery sensor, and models without one (the Mini 2, listed in `products.NO_BATTERY_LEVEL`) Battery low (`isLow`) and Plugged in (`isEnergize`) instead.
+The integration gives models with a level a Battery sensor, and models without one (the Mini 2, listed in `products.NO_BATTERY_LEVEL`) Battery low (`isLow`) and Plugged in (`isEnergize`) instead. The W1 Pro (`products.WINBOT_W1_PRO`) gets Battery and Plugged in, but no Charging; its 0 while plugged in is ignored, so Battery keeps the last reading. On any other model, a `value` above 5 is taken as a percentage.
 
 ### Identity and firmware
 
