@@ -20,14 +20,30 @@ from .winbot import WinbotClient, WinbotError
 
 _LOGGER = logging.getLogger(__name__)
 
-WINBOT_MANUFACTURER_ID = 30337
 WINBOT_SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb"
 
 
+def _advertises_own_address(info: BluetoothServiceInfoBleak) -> bool:
+    """Return True if the manufacturer data is the device's own address.
+
+    Winbots have no real company id: the id's two bytes and the data together are the
+    address, in normal order on the W2 Pro Omni and reversed on the W1 Pro (issue #30).
+    """
+    address = info.address.replace(":", "").lower()
+    for company_id, data in info.manufacturer_data.items():
+        advertised = company_id.to_bytes(2, "little") + data
+        if address in (advertised.hex(), advertised[::-1].hex()):
+            return True
+    return False
+
+
 def _is_winbot(info: BluetoothServiceInfoBleak) -> bool:
-    if (info.name or "").startswith("WINBOT_"):
+    name = info.name or ""
+    if name.startswith("WINBOT_"):
         return True
-    return WINBOT_MANUFACTURER_ID in info.manufacturer_data and WINBOT_SERVICE_UUID in info.service_uuids
+    if name.startswith("WINBASE_"):  # the Omni station, which advertises the same service
+        return False
+    return WINBOT_SERVICE_UUID in info.service_uuids and _advertises_own_address(info)
 
 
 def _title(info: BluetoothServiceInfoBleak) -> str:

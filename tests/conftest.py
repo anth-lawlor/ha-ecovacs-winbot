@@ -41,19 +41,28 @@ BURY_DATA = {
 
 
 def make_service_info(
-    address: str, name: str, rssi: int = -60, heard: float | None = None
+    address: str,
+    name: str,
+    rssi: int = -60,
+    heard: float | None = None,
+    manufacturer_data: dict[int, bytes] | None = None,
+    service_uuids: list[str] | None = None,
 ) -> BluetoothServiceInfoBleak:
     """Build a connectable advertisement as the Bluetooth integration reports it, heard now or at `heard`."""
     return BluetoothServiceInfoBleak(
         name=name,
         address=address,
         rssi=rssi,
-        manufacturer_data={},
+        manufacturer_data=manufacturer_data or {},
         service_data={},
-        service_uuids=[],
+        service_uuids=service_uuids or [],
         source="local",
         device=generate_ble_device(address, name),
-        advertisement=generate_advertisement_data(local_name=name),
+        advertisement=generate_advertisement_data(
+            local_name=name,
+            manufacturer_data=manufacturer_data or {},
+            service_uuids=service_uuids or [],
+        ),
         connectable=True,
         time=time.monotonic() if heard is None else heard,
         tx_power=-127,

@@ -19,8 +19,10 @@ Both models only work while attached to the glass: the robot has to be switched 
 
 | Advertised name | What it is | Manufacturer data | Notes |
 |---|---|---|---|
-| `WINBOT_<mid>_<nnnn>` | The robot | company id 30337 (`0x7681`), data = last 4 bytes of the MAC | The app talks only to this one |
+| `WINBOT_<mid>_<nnnn>` | The robot | the robot's own MAC: the first 2 bytes as the company id (little endian), the last 4 as data | The app talks only to this one |
 | `WINBASE_<mid>_<nnnn>` | The Omni station (W2 Pro Omni) | company id 5505, data `0002a30d` | Advertises only sometimes; not used by the app in our capture |
+
+The robot's company id isn't a manufacturer's, so it differs per robot (30337 on our W2 Pro Omni). A W1 Pro owner reports the same with the MAC's bytes reversed ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). To recognize a robot heard without its name, the integration checks for the service below and its own MAC, in either order. *Not known:* whether the station's data is its MAC too.
 
 Both advertise service `0000fff0-…`. The advertisements carry no state, and the robot stops advertising while something is connected to it.
 
