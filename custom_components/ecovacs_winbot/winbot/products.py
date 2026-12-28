@@ -56,6 +56,7 @@ NO_BATTERY_LEVEL: frozenset[str] = frozenset({"zbsb7p"})
 
 # Models whose battery level is a percentage instead of 5 steps, and which never send
 # isCharging. isEnergize follows the plug, and the level is always 0 while plugged in.
+# Its statistics have no charge or fall count.
 # Reported for 4xq430 (issue #30); the other ids are assumed to be the same robot.
 WINBOT_W1_PRO: frozenset[str] = frozenset({"19xe25", "4xq430", "62uooe", "gcmyi7"})
 
@@ -79,6 +80,11 @@ def reports_battery_percent(model_id: str | None) -> bool:
 
 def reports_charging(model_id: str | None) -> bool:
     """Return False for models known not to send isCharging."""
+    return model_id not in WINBOT_W1_PRO
+
+
+def reports_charge_and_fall_counts(model_id: str | None) -> bool:
+    """Return False for models known not to count charges and falls."""
     return model_id not in WINBOT_W1_PRO
 
 

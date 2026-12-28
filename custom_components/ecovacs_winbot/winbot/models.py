@@ -220,7 +220,8 @@ def parse_stats(data: dict[str, Any]) -> WinbotStats:
 
     return WinbotStats(
         charge_count=count("charge_count"),
-        no_water_count=count("no_water_count"),
+        # The W1 Pro calls it NoWaterTimes (issue #30).
+        no_water_count=count("NoWaterTimes" if "NoWaterTimes" in data else "no_water_count"),
         fall_count=count("fall_count"),
         power_presses=key(KEY_POWER),
         mode_presses=key(KEY_MODE),

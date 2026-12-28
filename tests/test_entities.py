@@ -786,6 +786,36 @@ async def test_w1_pro_battery_entities(
     )
 
 
+async def test_w1_pro_statistics(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_config_entry: MockConfigEntry,
+    mock_robot: MagicMock,
+) -> None:
+    """A W1 Pro only has Out of water count, and old Charge count and Fall count sensors are removed."""
+    mock_config_entry.add_to_hass(hass)
+    old = [
+        entity_registry.async_get_or_create(
+            Platform.SENSOR, "ecovacs_winbot", f"{ADDRESS}_{key}", config_entry=mock_config_entry
+        )
+        for key in ("charge_count", "fall_count")
+    ]
+    mock_robot.get_stats.return_value = parse_stats({"NoWaterTimes": 3, "cleanCount": 12})
+    with patch(
+        "custom_components.ecovacs_winbot.coordinator.bluetooth.async_last_service_info",
+        return_value=make_service_info(ADDRESS, "WINBOT_4xq430_0001"),
+    ):
+        await _setup(hass, mock_config_entry, mock_robot, replace(READY, model_id="4xq430"))
+
+    for entry in old:
+        assert entity_registry.async_get(entry.entity_id) is None
+    no_water = entity_registry.async_get_entity_id(
+        Platform.SENSOR, "ecovacs_winbot", f"{ADDRESS}_no_water_count"
+    )
+    assert no_water is not None
+    assert hass.states.get(no_water).state == "3"
+
+
 async def test_drive(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
