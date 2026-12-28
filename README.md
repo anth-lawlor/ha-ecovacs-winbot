@@ -23,6 +23,7 @@ The ECOVACS HOME app only talks to the Winbot over Bluetooth, and iOS suspends t
 - Winbot W2 Pro Omni (firmware 2.6.0): tested
 - Winbot Mini: untested (reviews say it doesn't join Wi-Fi)
 - Winbot Mini 2 (firmware 3.6.0): works, reported by a user ([#7](https://github.com/vemboy200/ha-ecovacs-winbot/issues/7)). It doesn't report a battery level, so it gets Battery low and Plugged in instead of Battery
+- Winbot W1 Pro (OTA version 1.3.1): mostly works over Bluetooth, reported by a user ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). It gets Plugged in instead of Charging. Listed here because [a review](https://en.techreviewer.de/ecovacs-winbot-w1-pro-test/) says the app connects over Bluetooth instead of Wi-Fi
 
 **Bluetooth, Wi-Fi not confirmed either way**
 
@@ -33,7 +34,6 @@ The ECOVACS HOME app only talks to the Winbot over Bluetooth, and iOS suspends t
 - Winbot W2 Omni: untested
 - Winbot W2: untested
 - Winbot W1s: untested
-- Winbot W1 Pro (OTA version 1.3.1): mostly works, reported by a user ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). It gets Plugged in instead of Charging
 - Glassbot W1 Pro: untested
 - Winbot Neo: untested
 - Winbot Neo Mini: untested
