@@ -56,7 +56,8 @@
               "returned": "Regreso terminado",
               "interrupted": "Interrumpida",
               "error": "Error",
-              "out_of_water": "Sin agua"
+              "out_of_water": "Sin agua",
+              "pad_dirty": "Paño de limpieza sucio"
             }
           },
           "source": {
@@ -124,7 +125,9 @@
         "state": {
           "button": "Botón del robot",
           "app": "App o Home Assistant",
-          "work_complete": "Trabajo completado"
+          "work_complete": "Trabajo completado",
+          "bpc": "Paño de limpieza sucio",
+          "home_assistant": "Home Assistant"
         }
       }
     },

@@ -56,7 +56,8 @@
               "returned": "Retour terminé",
               "interrupted": "Interrompu",
               "error": "Erreur",
-              "out_of_water": "Réservoir vide"
+              "out_of_water": "Réservoir vide",
+              "pad_dirty": "Lingette de nettoyage sale"
             }
           },
           "source": {
@@ -125,6 +126,7 @@
           "button": "Bouton du robot",
           "app": "App ou Home Assistant",
           "work_complete": "Travail terminé",
+          "bpc": "Lingette de nettoyage sale",
           "home_assistant": "Home Assistant"
         }
       }
