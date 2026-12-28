@@ -30,7 +30,8 @@ pytestmark = pytest.mark.usefixtures("mock_setup_entry")
 async def _inject(hass: HomeAssistant, *infos: BluetoothServiceInfoBleak) -> None:
     for info in infos:
         inject_bluetooth_service_info(hass, info)
-    await hass.async_block_till_done()
+    # Home Assistant starts discovery flows as background tasks.
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_user_flow(
