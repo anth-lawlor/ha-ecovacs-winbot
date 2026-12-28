@@ -8,7 +8,7 @@ import pytest
 from pytest_homeassistant.components.bluetooth import generate_ble_device
 
 from custom_components.ecovacs_winbot.winbot import WinbotClient, WinbotStatus, redact
-from custom_components.ecovacs_winbot.winbot.models import apply_info, parse_stats
+from custom_components.ecovacs_winbot.winbot.models import apply_info, apply_section, parse_stats
 from custom_components.ecovacs_winbot.winbot.protocol import crc8
 
 
@@ -116,3 +116,45 @@ def test_push_with_bad_crc_is_dropped(corrupt: bool, level: int | None) -> None:
     body = b'{"body":{"code":0,"data":{"value":3,"isCharging":0,"isEnergize":0,"isLow":0}}}'
     client._handle_notify(None, bytearray(_push("onBatteryInfo", body, corrupt=corrupt)))
     assert client.status.battery_level == level
+
+
+def _battery(value: int, *, plugged_in: bool) -> dict[str, int]:
+    return {"isEnergize": int(plugged_in), "value": value, "isLow": 0}
+
+
+@pytest.mark.parametrize(
+    ("model_id", "value", "percent"),
+    [
+        ("4xq430", 85, 85),
+        ("4xq430", 4, 4),
+        ("b7oysg", 4, 80),
+        ("b7oysg", 0, 0),
+        ("63y3bt", 4, 80),
+        ("63y3bt", 85, 85),
+    ],
+)
+def test_battery_percent(model_id: str, value: int, percent: int) -> None:
+    """The level is a percentage on the W1 Pro and 5 steps elsewhere, unless it's above 5."""
+    info = {
+        # The battery comes before the model here, and the W2 Pro Omni always reports isEnergize 1.
+        "getBatteryInfo": _battery(value, plugged_in=model_id == "b7oysg"),
+        "getRobotInfo": {"MID": model_id},
+    }
+    assert apply_info(WinbotStatus(), info).battery_percent == percent
+
+
+def test_w1_pro_battery_while_plugged_in() -> None:
+    """The W1 Pro sends 0 while plugged in, so the last reading is kept."""
+    plugged_in = _battery(0, plugged_in=True)
+    # A push before the model is known.
+    status = apply_section(WinbotStatus(), "onBatteryInfo", plugged_in)
+    assert status.battery_percent is None
+    status = apply_info(status, {"getRobotInfo": {"MID": "4xq430"}, "getBatteryInfo": plugged_in})
+    assert status.battery_percent is None
+    assert status.powered is True
+
+    status = apply_section(status, "onBatteryInfo", _battery(85, plugged_in=False))
+    status = apply_section(status, "onBatteryInfo", plugged_in)
+    assert status.battery_percent == 85
+    # Empty while unplugged is a real reading.
+    assert apply_section(status, "onBatteryInfo", _battery(0, plugged_in=False)).battery_percent == 0

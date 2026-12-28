@@ -54,6 +54,11 @@ MODEL_NAMES: dict[str, str] = {
 # and its isEnergize follows the plug (issue #7).
 NO_BATTERY_LEVEL: frozenset[str] = frozenset({"zbsb7p"})
 
+# Models whose battery level is a percentage instead of 5 steps, and which never send
+# isCharging. isEnergize follows the plug, and the level is always 0 while plugged in.
+# Reported for 4xq430 (issue #30); the other ids are assumed to be the same robot.
+WINBOT_W1_PRO: frozenset[str] = frozenset({"19xe25", "4xq430", "62uooe", "gcmyi7"})
+
 _ADVERTISED_NAME = re.compile(r"^WINBOT_([0-9a-z]+)_")
 
 
@@ -65,6 +70,21 @@ def model_name(model_id: str | None) -> str | None:
 def reports_battery_level(model_id: str | None) -> bool:
     """Return False for models known not to report a battery level."""
     return model_id not in NO_BATTERY_LEVEL
+
+
+def reports_battery_percent(model_id: str | None) -> bool:
+    """Return True for models known to report the battery level as a percentage."""
+    return model_id in WINBOT_W1_PRO
+
+
+def reports_charging(model_id: str | None) -> bool:
+    """Return False for models known not to send isCharging."""
+    return model_id not in WINBOT_W1_PRO
+
+
+def reports_plugged_in(model_id: str | None) -> bool:
+    """Return True for models whose isEnergize is known to follow the plug (it stays 1 on the W2 Pro Omni)."""
+    return model_id in NO_BATTERY_LEVEL or model_id in WINBOT_W1_PRO
 
 
 def model_id_from_name(name: str | None) -> str | None:
