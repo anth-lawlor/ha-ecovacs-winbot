@@ -10,10 +10,11 @@ Anything marked *unconfirmed* or *reading* is an interpretation of the data, not
 |---|---|---|---|
 | Winbot W2 Pro Omni | `b7oysg` | SVER 2.6.0, BVER K13_V316.03.08, VVER 10.0.8 | The maintainer's robot: app captures, scripts and Home Assistant |
 | Winbot Mini 2 | `zbsb7p` | `getOTAStatus.ver` 3.6.0 (no SVER), BVER K13_V316.03.08, VVER 100.4.8.2 | A user's robot, through Home Assistant and their own tests ([#7](https://github.com/vemboy200/ha-ecovacs-winbot/issues/7)). No app capture yet |
+| Winbot W1 Pro | `4xq430` | OTA version 1.3.1 | A user's report from their own robot ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). No capture or logs seen by us yet |
 
-Unless a section says otherwise, everything below was seen on the W2 Pro Omni. Where the Mini 2 is known to differ, it's said in place and summed up in [Winbot Mini 2 differences](#winbot-mini-2-differences).
+Unless a section says otherwise, everything below was seen on the W2 Pro Omni. Where another model is known to differ, it's said in place and summed up in [Winbot Mini 2 differences](#winbot-mini-2-differences) and [Winbot W1 Pro differences](#winbot-w1-pro-differences).
 
-Both models only work while attached to the glass: the robot has to be switched on and placed on the window (holding its start button) before a `clean` command does anything. The app asks for the same, so there's no remote start from scratch.
+The W2 Pro Omni and Mini 2 only work while attached to the glass: the robot has to be switched on and placed on the window (holding its start button) before a `clean` command does anything. The app asks for the same, so there's no remote start from scratch.
 
 ## Devices
 
@@ -112,6 +113,8 @@ The integration gives models with a level a Battery sensor, and models without o
 |---|---|---|
 | `3007` | Mini 2 | Pushed twice (`onError`) when the robot was unplugged while on the glass, right before it stopped answering (#7). *Reading:* power lost; not confirmed |
 | `3022` | Mini 2 | In the same reading after that unplug: `[3007, 3007, 3022]` |
+| `3022` | W1 Pro | Pushed (`onError`) when the robot is unplugged, then `[0]` once it clears ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). *Reading:* unplugged, which also fits the Mini 2 |
+| `3016` | W1 Pro | During a clean ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). Its owner thinks it means the robot is stuck; not confirmed |
 
 The integration's Error code sensor shows the codes as they come, comma-separated; none have names yet.
 
@@ -126,6 +129,7 @@ The integration's Error code sensor shows the codes as they come, comma-separate
 | `idle` | `workComplete` | **Cleaning finished**, also after a `return` |
 | `idle` | `bpc` | **Stopped because the wiping pad is dirty.** The robot stops mid-clean without its usual end sound and says the wiping pad is dirty (three times). Seen 4 times on 2026-12-12 (W2 Pro Omni) after several cleans in a row on the same pad, in deep, edge and timed modes; the push came at the same moment as the voice prompt. The ECOVACS HOME app then shows "Please re-adhere it to the same glass. After washing the cleaning cloth and placing it back on the same glass, WINBOT will automatically clean the remaining glass", so the robot remembers where it stopped (what the resume looks like in the protocol isn't known yet). What the letters stand for isn't known; "breakpoint continue" would fit |
 | `move` | `app` | Remote-control driving (router `control`) |
+| not reported | `alert` | W1 Pro: sent together with errors `3022` and `3016` ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). Not seen on the other models |
 
 Pause shows as state `clean` with motionState `pause`. A stop from the app or button is `idle` + `app`/`button`, never `workComplete`, so a "finished" event can key on `workComplete` alone. A dirty-pad stop (`bpc`) isn't a finish either: the window may not be done.
 
@@ -187,8 +191,8 @@ What the integration sends: `start` with the content above for the chosen mode (
 | `onAdsorption` | `adsorption` | Suction turned on at start |
 | `onGlassType` | `type`, `area` | Shortly after start |
 | `onSprayInfo` | `auto`, `water` | Mid-clean; `water: 0` = **out of water** (the robot's voice said so at the same moment). Never sent with water present: nothing after a refill, a clean start, a manual spray, or a finished clean with a full tank. `water` can't be polled: `getSprayInfo` only returns `auto` |
-| `onCollision` | `direction` | Always `{"direction": "br,"}`, whichever edge, corner or bumper was hit, so it doesn't say which side. The trailing comma suggests a list. *Reading:* `br` means "bumper" |
-| `onError` | `code` | Mini 2: `3007` twice when unplugged on the glass (see [Errors](#errors)) |
+| `onCollision` | `direction` | Always `{"direction": "br,"}`, whichever edge, corner or bumper was hit, so it doesn't say which side. The trailing comma suggests a list. *Reading:* `br` means "bumper". The W1 Pro never sent it, even with its bumpers pressed during a clean ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)) |
+| `onError` | `code` | Mini 2: `3007` twice when unplugged on the glass (see [Errors](#errors)). W1 Pro: `3022` when unplugged, then `[0]` once it clears |
 
 ## Lifetime statistics: `getBuryData`
 
@@ -205,6 +209,8 @@ err_data: three arrays of 13 (one value, 1763942912, looks like a Unix timestamp
 The Mini 2 sends the same keys with two differences: `low_battery` instead of `lowBattery`, and `clean_sum` has 5 positions instead of 9. After an unplug on the glass, its `low_battery[0]` held a timestamp about 30 s after the unplug.
 
 The W1 Pro sends different keys ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)): `powerCount`, `cleanCount`, `day_count`, `rtc_error`, `errorTable`, `powerClock`, `cleanDuration`, `adsorption_duration`, `adsorption_total_times`, `glass_size`, `FrameCount`, `NoFrameCount`, `error_duration` and `NoWaterTimes`. Its owner reports that `NoWaterTimes` is the out-of-water count, `cleanCount` goes up by 1 when a clean starts, and `powerCount` goes up when the robot is switched on. It has no charge or fall count. *Assumed:* `NoWaterTimes` is a plain number like the W2 Pro Omni's `no_water_count`; we haven't seen its value.
+
+The W1 Pro's `errorTable` is 8 rows of 8 numbers. The 5th row went up when its owner unplugged it (error `3022`). They think the 6th row is error `3016`, by elimination. *Not known:* what the columns mean.
 
 The integration shows `charge_count`, `no_water_count` (`NoWaterTimes` on the W1 Pro) and `fall_count` as sensors, since their names say what they count. Diagnostics include the whole reply, to help decode the rest. *Not known:* what most array positions mean, the unit of `glass_area`, what the two `battery_temp` values are, and what `motor_die_count` counts.
 
@@ -300,10 +306,26 @@ So `setVoice` with `using` can only mute the robot, and the integration doesn't 
 | Reply CRCs | Always valid in captures | Sometimes bad |
 | `getBuryData` | `lowBattery`, 9-position `clean_sum` | `low_battery`, 5-position `clean_sum` |
 
+## Winbot W1 Pro differences
+
+As reported by one owner ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)):
+
+| | W2 Pro Omni | W1 Pro |
+|---|---|---|
+| MAC in the advertisement | Normal byte order | Reversed |
+| Battery level (`value`) | 5-step level | Percentage while unplugged, 0 while plugged in |
+| `isCharging` | Follows the plug | Never sent |
+| `isEnergize` | Always 1 | Follows the plug |
+| `onCollision` | On each hit | Never seen |
+| Trigger `alert` | Never seen | Sent with errors |
+| `getBuryData` | See [Lifetime statistics](#lifetime-statistics-getburydata) | Different keys, no charge or fall count |
+
+Its owner reports that start, stop, spray, driving, automatic spraying and volume all work with the commands above.
+
 ## Not yet known
 
 - The Mini 2's mode names: an app capture of each of its modes (Quick, Deep, Edge, Thorough, Spot) would settle why `border` and `spot` fall back to `auto`.
-- What error codes mean, and other `state` / `trigger` values (error, fell off, low battery).
+- What most error codes mean (is `3016` on the W1 Pro "stuck"?), which `state` comes with the `alert` trigger, and other `state` / `trigger` values (error, fell off, low battery).
 - What `border`, `direction` and `glass_type` values do, and what `water` reads when the tank has water.
 - What `wheelsStart` does while the robot is on the glass (only tested off it), and what `wheelMove` does during a clean.
 - Whether the app varies `speed` with how far the joystick is pushed, whether it sends anything on release, and whether other `wheelMove` `act` values exist.
