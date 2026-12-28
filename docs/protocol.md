@@ -113,7 +113,7 @@ The integration gives models with a level a Battery sensor, and models without o
 |---|---|---|
 | `3007` | Mini 2 | Pushed twice (`onError`) when the robot was unplugged while on the glass, right before it stopped answering (#7). *Reading:* power lost; not confirmed |
 | `3022` | Mini 2 | In the same reading after that unplug: `[3007, 3007, 3022]` |
-| `3022` | W1 Pro | Pushed (`onError`) when the robot is unplugged, then `[0]` once it clears ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). *Reading:* unplugged, which also fits the Mini 2 |
+| `3022` | W1 Pro | Pushed (`onError`) when the robot is unplugged, then `[0]` once it clears ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). *Reading:* mains power lost, on models where the battery is only a backup. Both models that sent it are like that. We haven't seen it on the W2 Pro Omni, which cleans on its battery, but we have few error readings from it unplugged |
 | `3016` | W1 Pro | During a clean ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). Its owner thinks it means the robot is stuck; not confirmed |
 
 The integration's Error code sensor shows the codes as they come, comma-separated; none have names yet.
