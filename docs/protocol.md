@@ -9,7 +9,7 @@ Anything marked *unconfirmed* or *reading* is an interpretation of the data, not
 | Model | Model id (MID) | Firmware | Source |
 |---|---|---|---|
 | Winbot W2 Pro Omni | `b7oysg` | SVER 2.6.0, BVER K13_V316.03.08, VVER 10.0.8 | The maintainer's robot: app captures, scripts and Home Assistant |
-| Winbot Mini 2 | `zbsb7p` | `getOTAStatus.ver` 3.6.0 (no SVER), BVER K13_V316.03.08, VVER 100.4.8.2 | A user's robot, through Home Assistant and their own tests ([#7](https://github.com/vemboy200/ha-ecovacs-winbot/issues/7)). No app capture yet |
+| Winbot Mini 2 | `zbsb7p` | `getOTAStatus.ver` 3.6.0 (no SVER), BVER K13_V316.03.08, VVER 100.4.8.2 | A user's robot, through Home Assistant and their own tests ([#7](https://github.com/vemboy200/ha-ecovacs-winbot/issues/7)), and an iOS PacketLogger capture of its app on 2026-12-30 ([#37](https://github.com/vemboy200/ha-ecovacs-winbot/issues/37)) |
 | Winbot W1 Pro | `4xq430` | OTA version 1.3.1 | A user's report from their own robot ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). No capture or logs seen by us yet |
 
 Unless a section says otherwise, everything below was seen on the W2 Pro Omni. Where another model is known to differ, it's said in place and summed up in [Winbot Mini 2 differences](#winbot-mini-2-differences) and [Winbot W1 Pro differences](#winbot-w1-pro-differences).
@@ -160,14 +160,29 @@ The main command. Request data: `{"act": <act>, "content": {...}}`.
 | `type` | `depth`, `border`, `spot`, `return` | Cleaning mode. `return` = go back (it ended with `workComplete` about a second later) |
 | `border` | `0`, `1` | Edge cleaning on/off (*reading*; the app toggled it alongside mode changes) |
 | `duration` | `0`, `5`, `10` | Timed clean in minutes: `10` = the app's 10-minute timed clean, `5` = the 5-minute clean (sent from Home Assistant, the robot ran it), `0` = until done. Echoed in `cleanState.duration` |
-| `windowType` | `inner` | Only `inner` seen; absent for `spot` and `return` |
+| `windowType` | `inner` | Only `inner` seen; absent for `spot` and `return` (the Mini 2's app sends it for `spot` too) |
 | `direction` | `normal`, `left`, `right` | Starting direction (*reading*; the integration always sends `normal`) |
 
-What the integration sends: `start` with the content above for the chosen mode (`windowType` only for `depth` and `border`); `pause`, `resume` and `stop` with the current mode, border, duration and direction from the last status; return as `start` with `{"type":"return","border":0,"duration":0}`.
+What the integration sends: `start` with the content above for the chosen mode (`windowType` only for `depth` and `border`, and for `spot` on the Mini 2); `pause`, `resume` and `stop` with the current mode, border, duration and direction from the last status; return as `start` with `{"type":"return","border":0,"duration":0}`.
 
 **No reply frame:** the robot never answers `clean` with a reply (0 replies to the app's 14 requests). It pushes `onCleanInfo` within about 0.3 s instead, so the integration waits for that push.
 
-**Mini 2:** start (once on the glass, also from idle after a button clean), pause, stop and return work. `depth` stays `depth`, but `border` and `spot` are echoed, then about 0.1 s later `onCleanInfo` reports router `auto`. Its app lists the modes Quick, Deep, Edge, Thorough, Spot and Remote control, so some `type` names may differ from the W2 Pro Omni's. Before the robot is on the glass, `clean start` gets no `onCleanInfo` at all, whatever the content.
+**Mini 2:** start (once on the glass, also from idle after a button clean), pause, stop and return work. Before the robot is on the glass, `clean start` gets no `onCleanInfo` at all, whatever the content.
+
+Its app adds two fields around `act` and `content` in every `clean` request, and the integration sends them to the Mini 2 (`products.MINI_2_CLEAN`):
+
+```
+{"ts": 1798626767, "act": "start", "content": {"duration": 0, "windowType": "inner", "border": 0, "type": "border", "direction": "normal"}, "seq": 1}
+```
+
+- `ts` is the Unix time in seconds and `seq` a counter. The app's `seq` carried on from earlier sessions, while the integration counts from 1 on each start of Home Assistant; the robot accepted both. The app sends `ts` and `seq` on its other requests too (`getInfo` and so on); the integration only adds them to `clean`.
+- **Without `ts` and `seq`, the Mini 2 switches to `auto` about 0.1 s after a mode change.** `depth` stayed `depth`, but `border` and `spot` were echoed, then `onCleanInfo` reported router `auto`. With them, Edge from Home Assistant behaves like the app: `border`, then `auto` on its own 26 s later (28 s in the app), still state `clean`, with nothing sent in between. So on the Mini 2, Edge is a pass along the edges that carries on as Quick.
+- **Spot** ends on its own after about 12 s: `onCleanInfo` state `idle`, trigger `workComplete`, router back to the mode it was in (`auto` here). The app sends `windowType: "inner"` with it. Tested from Home Assistant on 2026-12-30 too.
+- The app's `stop` carried the same `content` as `start`, not just `type`. The integration's shorter `stop` works on the Mini 2 too.
+- With `ts` and `seq`, Home Assistant's pause, resume, stop and Spot all worked (2026-12-30), and so did a start from idle on the glass right after Home Assistant restarted (so after a new connection). One start sent about 10 s after a reconnection got no `onCleanInfo`; the same start from the same state worked 4 minutes later, so the cause isn't known.
+- The W2 Pro Omni's app sends no `ts` or `seq`, and no `windowType` for `spot`; how other models react to them hasn't been tested.
+
+Its app lists the modes Quick, Deep, Edge, Thorough, Spot and Remote control.
 
 ### Other commands
 
