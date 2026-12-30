@@ -38,6 +38,7 @@ from homeassistant.components.number import (
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.components.vacuum import (
     ATTR_FAN_SPEED,
+    ATTR_FAN_SPEED_LIST,
     DOMAIN as VACUUM_DOMAIN,
     SERVICE_CLEAN_SPOT,
     SERVICE_PAUSE,
@@ -981,6 +982,55 @@ async def test_old_mode_names(
         blocking=True,
     )
     assert hass.states.get(VACUUM).attributes[ATTR_FAN_SPEED] == "10_minutes"
+
+
+async def test_mini_2_quick_and_thorough(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_robot: MagicMock,
+) -> None:
+    """A Mini 2 also has Quick (auto) and Thorough (fine), and shows them while cleaning."""
+    with patch(
+        "custom_components.ecovacs_winbot.coordinator.bluetooth.async_last_service_info",
+        return_value=make_service_info(ADDRESS, "WINBOT_zbsb7p_0001"),
+    ):
+        await _setup(hass, mock_config_entry, mock_robot, replace(CLEANING, router="fine"))
+    state = hass.states.get(VACUUM)
+    assert state.attributes[ATTR_FAN_SPEED_LIST] == [
+        "deep",
+        "edge",
+        "spot",
+        "5_minutes",
+        "10_minutes",
+        "quick",
+        "thorough",
+    ]
+    assert state.attributes[ATTR_FAN_SPEED] == "thorough"
+
+    await hass.services.async_call(
+        VACUUM_DOMAIN, SERVICE_SET_FAN_SPEED, {ATTR_ENTITY_ID: VACUUM, ATTR_FAN_SPEED: "quick"}, blocking=True
+    )
+    mock_robot.start.assert_awaited_once_with(mode=CleanMode.AUTO, border=False, duration=0)
+
+
+async def test_no_quick_and_thorough_on_other_models(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_robot: MagicMock,
+) -> None:
+    """Other models don't offer Quick and Thorough, and their auto isn't shown as Quick."""
+    await _setup(hass, mock_config_entry, mock_robot, replace(CLEANING, router="auto"))
+    state = hass.states.get(VACUUM)
+    assert "quick" not in state.attributes[ATTR_FAN_SPEED_LIST]
+    assert state.attributes[ATTR_FAN_SPEED] == "deep"  # the selected mode
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            VACUUM_DOMAIN,
+            SERVICE_SET_FAN_SPEED,
+            {ATTR_ENTITY_ID: VACUUM, ATTR_FAN_SPEED: "thorough"},
+            blocking=True,
+        )
 
 
 async def test_spray_follows_glass(

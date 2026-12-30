@@ -16,6 +16,8 @@ class CleanMode(StrEnum):
 
     DEPTH = "depth"
     BORDER = "border"
+    AUTO = "auto"  # Quick in the Mini 2's app
+    FINE = "fine"  # Thorough in the Mini 2's app
     SPOT = "spot"
     RETURN = "return"
 
