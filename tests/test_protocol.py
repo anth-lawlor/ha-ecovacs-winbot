@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from pytest_homeassistant.components.bluetooth import generate_ble_device
 
-from custom_components.ecovacs_winbot.winbot import WinbotClient, WinbotStatus, redact
+from custom_components.ecovacs_winbot.winbot import CleanMode, WinbotClient, WinbotStatus, redact
 from custom_components.ecovacs_winbot.winbot.models import apply_info, apply_section, parse_stats
 from custom_components.ecovacs_winbot.winbot.protocol import crc8
 
@@ -164,3 +164,55 @@ def test_w1_pro_battery_while_plugged_in() -> None:
     assert status.battery_percent == 85
     # Empty while unplugged is a real reading.
     assert apply_section(status, "onBatteryInfo", _battery(0, plugged_in=False)).battery_percent == 0
+
+
+async def test_mini_2_clean_has_ts_and_seq() -> None:
+    """The Mini 2 gets ts and a counting seq on every clean, and windowType for Spot (issue #37)."""
+    client = WinbotClient(generate_ble_device("AA:BB:CC:DD:0B:C4", "WINBOT_zbsb7p_0001"))
+    with (
+        patch.object(client, "request", AsyncMock()) as request,
+        patch("custom_components.ecovacs_winbot.winbot.client.time.time", return_value=1798626767.5),
+    ):
+        await client.start(CleanMode.SPOT, border=False)
+        await client.pause()
+        await client.resume()
+        await client.stop()
+        await client.return_home()
+    sent = [call.args[1] for call in request.await_args_list]
+    assert sent[0] == {
+        "ts": 1798626767,
+        "act": "start",
+        "content": {"duration": 0, "border": 0, "type": "spot", "direction": "normal", "windowType": "inner"},
+        "seq": 1,
+    }
+    assert [(data["act"], data["seq"]) for data in sent] == [
+        ("start", 1),
+        ("pause", 2),
+        ("resume", 3),
+        ("stop", 4),
+        ("start", 5),
+    ]
+    assert all(data["ts"] == 1798626767 for data in sent)
+
+
+async def test_other_models_clean_without_ts_and_seq() -> None:
+    """Other models get the clean commands as the W2 Pro Omni's app sends them."""
+    client = WinbotClient(generate_ble_device("AA:BB:CC:DD:0B:C4", "WINBOT_b7oysg_0001"))
+    with patch.object(client, "request", AsyncMock()) as request:
+        await client.start(CleanMode.SPOT, border=False)
+        await client.pause()
+    request.assert_any_await(
+        "clean",
+        {"act": "start", "content": {"duration": 0, "border": 0, "type": "spot", "direction": "normal"}},
+        answer_push="onCleanInfo",
+    )
+    assert all("ts" not in call.args[1] and "seq" not in call.args[1] for call in request.await_args_list)
+
+
+async def test_mini_2_from_status_model_id() -> None:
+    """The model id from getInfo counts too, for a robot heard without its name."""
+    client = WinbotClient(generate_ble_device("AA:BB:CC:DD:0B:C4", None))
+    client.status = WinbotStatus(model_id="zbsb7p")
+    with patch.object(client, "request", AsyncMock()) as request:
+        await client.stop()
+    assert request.await_args.args[1]["seq"] == 1

@@ -102,6 +102,7 @@
         "state": {
           "depth": "Profunda",
           "auto": "Automática",
+          "fine": "Minuciosa",
           "border": "Bordes",
           "spot": "Puntual",
           "return": "Regreso",
@@ -149,7 +150,9 @@
               "edge": "Bordes",
               "spot": "Puntual",
               "5_minutes": "5 minutos",
-              "10_minutes": "10 minutos"
+              "10_minutes": "10 minutos",
+              "quick": "Rápida",
+              "thorough": "Minuciosa"
             }
           }
         }

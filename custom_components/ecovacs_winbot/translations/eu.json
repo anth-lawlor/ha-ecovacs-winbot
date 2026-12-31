@@ -102,6 +102,7 @@
         "state": {
           "depth": "Sakona",
           "auto": "Automatikoa",
+          "fine": "Zehatza",
           "border": "Ertzak",
           "spot": "Puntuala",
           "return": "Itzulera",
@@ -149,7 +150,9 @@
               "edge": "Ertzak",
               "spot": "Puntuala",
               "5_minutes": "5 minutu",
-              "10_minutes": "10 minutu"
+              "10_minutes": "10 minutu",
+              "quick": "Azkarra",
+              "thorough": "Zehatza"
             }
           }
         }
