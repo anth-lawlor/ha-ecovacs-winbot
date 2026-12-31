@@ -128,6 +128,7 @@
           "app": "App or Home Assistant",
           "work_complete": "Work complete",
           "bpc": "Wiping pad dirty",
+          "alert": "Alert",
           "home_assistant": "Home Assistant"
         }
       }

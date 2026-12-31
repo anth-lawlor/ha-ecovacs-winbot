@@ -128,6 +128,7 @@
           "app": "App ou Home Assistant",
           "work_complete": "Travail terminé",
           "bpc": "Lingette de nettoyage sale",
+          "alert": "Alerte",
           "home_assistant": "Home Assistant"
         }
       }

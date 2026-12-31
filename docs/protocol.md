@@ -10,7 +10,7 @@ Anything marked *unconfirmed* or *reading* is an interpretation of the data, not
 |---|---|---|---|
 | Winbot W2 Pro Omni | `b7oysg` | SVER 2.6.0, BVER K13_V316.03.08, VVER 10.0.8 | The maintainer's robot: app captures, scripts and Home Assistant |
 | Winbot Mini 2 | `zbsb7p` | `getOTAStatus.ver` 3.6.0 (no SVER), BVER K13_V316.03.08, VVER 100.4.8.2 | A user's robot, through Home Assistant and their own tests ([#7](https://github.com/vemboy200/ha-ecovacs-winbot/issues/7)), and an iOS PacketLogger capture of its app on 2026-12-30 ([#37](https://github.com/vemboy200/ha-ecovacs-winbot/issues/37)) |
-| Winbot W1 Pro | `4xq430` | OTA version 1.3.1 | A user's report from their own robot ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). No capture or logs seen by us yet |
+| Winbot W1 Pro | `4xq430` | OTA version 1.3.1 | [Owner report](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30), two ECOVACS HOME iOS captures and independent BLE tests on a second owner's W1 Pro |
 
 Unless a section says otherwise, everything below was seen on the W2 Pro Omni. Where another model is known to differ, it's said in place and summed up in [Winbot Mini 2 differences](#winbot-mini-2-differences) and [Winbot W1 Pro differences](#winbot-w1-pro-differences).
 
@@ -70,6 +70,7 @@ The integration waits up to 8 s for a reply; one Mini 2 reply took 8.2 s and was
 - **A CRC byte of `0x0A` makes the robot drop the request.** `0x0A` is the `\n` terminator, so the robot apparently sees the frame end one byte early. Found in a volume sweep (3 of 101 requests unanswered) and confirmed by forcing the CRC to `0x0A`: 3 of 3 dropped, while 3 normal requests right after were answered. The message ID is part of the CRC, so the integration picks a new ID until the CRC isn't `0x0A`.
 - **Incoming frames** can also end in a `0x0A` CRC, so the integration only treats a `\n` as the end of a frame when the JSON before the CRC byte parses.
 - **Bad CRCs from the robot:** all 89 frames the W2 Pro Omni sent in the captures had a valid CRC, so the integration drops incoming frames whose CRC doesn't match. The Mini 2 does sometimes send replies with a bad CRC (2 dropped `sprayWater` replies in #7), so on that model a dropped frame shows up as a missed reply. Whether those frames are damaged or only the CRC is wrong isn't known.
+- **W1 Pro:** 219 of 222 selected iOS frames and 341 of 350 incoming frames in separate BLE logs matched exactly. In all 12 exceptions the observed byte was 10 higher than the computed one. Each pair occurred four times, `0x0A` → `0x14`, `0x5C` → `0x66` and `0x60` → `0x6A`. The last pair also appears in the W2 Pro Omni request above. This suggests special handling of newline, backslash and backtick. Ordinary `0x66` and `0x6A` CRCs also occurred, so a blanket reverse substitution would break valid frames.
 
 ## Status: `getInfo`
 
@@ -115,6 +116,9 @@ The integration gives models with a level a Battery sensor, and models without o
 | `3022` | Mini 2 | In the same reading after that unplug: `[3007, 3007, 3022]` |
 | `3022` | W1 Pro | Pushed (`onError`) when the robot is unplugged, then `[0]` once it clears ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). *Reading:* mains power lost, on models where the battery is only a backup. Both models that sent it are like that. We haven't seen it on the W2 Pro Omni, which cleans on its battery, but we have few error readings from it unplugged |
 | `3016` | W1 Pro | During a clean ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). Its owner thinks it means the robot is stuck; not confirmed |
+| `3009` | W1 Pro | Three `onError` pushes, each 30–555 ms after `onAdsorption` reported `"0"`. The exact meaning is unknown |
+| `3034` | W1 Pro | One `onError` with the same code twice in one list, `[3034,3034]` |
+| `3035` | W1 Pro | `onError` during cleaning, followed by `idle` / `alert`. The robot announced a hardware error. The component and cause are unknown. See [Spot clean after joystick use](#spot-clean-after-joystick-use) |
 
 The integration's Error code sensor shows the codes as they come, comma-separated; none have names yet.
 
@@ -128,8 +132,8 @@ The integration's Error code sensor shows the codes as they come, comma-separate
 | `idle` | `app` | Stopped from the app or Home Assistant |
 | `idle` | `workComplete` | **Cleaning finished**, also after a `return` |
 | `idle` | `bpc` | **Stopped because the wiping pad is dirty.** The robot stops mid-clean without its usual end sound and says the wiping pad is dirty (three times). Seen 4 times on 2026-12-12 (W2 Pro Omni) after several cleans in a row on the same pad, in deep, edge and timed modes; the push came at the same moment as the voice prompt. The ECOVACS HOME app then shows "Please re-adhere it to the same glass. After washing the cleaning cloth and placing it back on the same glass, WINBOT will automatically clean the remaining glass", so the robot remembers where it stopped (what the resume looks like in the protocol isn't known yet). What the letters stand for isn't known; "breakpoint continue" would fit |
-| `move` | `app` | Remote-control driving (router `control`) |
-| not reported | `alert` | W1 Pro: sent together with errors `3022` and `3016` ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). Not seen on the other models |
+| `move` | `app` | Remote-control driving (router `control` on W2 Pro Omni, `auto` on the [W1 Pro](#w1-pro-joystick)) |
+| `idle` | `alert` | W1 Pro with `3009` and `3035`. An [earlier report](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30) also recorded `alert` with `3022` and `3016` without the accompanying state |
 
 Pause shows as state `clean` with motionState `pause`. A stop from the app or button is `idle` + `app`/`button`, never `workComplete`, so a "finished" event can key on `workComplete` alone. A dirty-pad stop (`bpc`) isn't a finish either: the window may not be done.
 
@@ -140,7 +144,7 @@ Pause shows as state `clean` with motionState `pause`. A stop from the app or bu
 
 ## Commands
 
-All of these were captured from the app on 2026-11-22, and the integration sends each of them. Start, pause, stop, return, every mode, volume and driving were tested from Home Assistant on the W2 Pro Omni; Mini 2 results are noted where known.
+Unless indicated otherwise, these commands were captured from the app on 2026-11-22 and are used by the integration. Start, pause, stop, return, every mode, volume and driving were tested from Home Assistant on the W2 Pro Omni. Results for other models are included where known.
 
 ### `clean`
 
@@ -165,7 +169,7 @@ The main command. Request data: `{"act": <act>, "content": {...}}`.
 
 What the integration sends: `start` with the content above for the chosen mode (`windowType` only for `depth` and `border`, and for `spot` on the Mini 2); `pause`, `resume` and `stop` with the current mode, border, duration and direction from the last status; return as `start` with `{"type":"return","border":0,"duration":0}`.
 
-**No reply frame:** the robot never answers `clean` with a reply (0 replies to the app's 14 requests). It pushes `onCleanInfo` within about 0.3 s instead, so the integration waits for that push.
+**W2 Pro Omni** sent no reply frame to any of the app's 14 `clean` requests. It pushed `onCleanInfo` within about 0.3 s instead, so the integration waits for that push. The [W1 Pro](#w1-pro-joystick) replied directly to both `clean` requests in the iOS captures (stop and Spot start) and also pushed `onCleanInfo`.
 
 **Mini 2:** start (once on the glass, also from idle after a button clean), pause, stop and return work. Before the robot is on the glass, `clean start` gets no `onCleanInfo` at all, whatever the content.
 
@@ -200,8 +204,9 @@ Its app lists the modes Quick, Deep, Edge, Thorough, Spot and Remote control. Th
 | `setVoice` | `{"using": "<language>"}` | `{using, support, value}` | Voice language. Any language in `support` is accepted, echoed and kept, but the robot goes silent unless it's the installed one. See [Voice language](#voice-language) |
 | `setSprayInfo` | `{"auto": 0 \| 1}` | `{auto}` | Automatic spraying off/on |
 | `sprayWater` | `{"direction": "auto"}` | `{success: 1}` | Spray once now. Works on the Mini 2 |
-| `wheelsStart` | `{"direction": "forward" \| "backward"}` | `code 0` | Wheel cleaning: spins the treads in that direction for about 5 s, then they stop by themselves (tested 2026-11-26 with the robot off the glass, held). No push before, during or after, and no stop command is needed. Sending the other direction mid-spin reverses the treads right away and restarts the timer. The integration offers it only while the robot isn't on the glass |
+| `wheelsStart` | `{"direction": "forward" \| "backward"}` | `code 0` | On the W2 Pro Omni the treads spin for about 5 s, then stop by themselves (tested 2026-11-26 with the robot off the glass, held). No push before, during or after, and no stop command is needed. Sending the other direction mid-spin reverses the treads right away and restarts the timer. The integration offers it only while the robot isn't on the glass. On the W1 Pro eight filmed forward spins lasted about 1.5 s each, also without a stop command |
 | `wheelMove` | `{"angle": <deg>, "speed": 1-3, "act": "move"}` | none | Remote-control driving. See [Remote control](#remote-control). Works on the Mini 2 |
+| `move` | `{"act": "forward" \| "backward" \| "left" \| "right"}` | `code 0` | [W1 Pro joystick](#w1-pro-joystick). The integration doesn't send this command |
 | `getBuryData` | `{}` | lifetime statistics | See [Lifetime statistics](#lifetime-statistics-getburydata) |
 | `XLog` | `{"level","tag","message"}` | | The app sends its own log lines to the robot. The integration doesn't |
 
@@ -231,7 +236,7 @@ err_data: three arrays of 13 (one value, 1763942912, looks like a Unix timestamp
 
 The Mini 2 sends the same keys with two differences: `low_battery` instead of `lowBattery`, and `clean_sum` has 5 positions instead of 9. After an unplug on the glass, its `low_battery[0]` held a timestamp about 30 s after the unplug.
 
-The W1 Pro sends different keys ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)): `powerCount`, `cleanCount`, `day_count`, `rtc_error`, `errorTable`, `powerClock`, `cleanDuration`, `adsorption_duration`, `adsorption_total_times`, `glass_size`, `FrameCount`, `NoFrameCount`, `error_duration` and `NoWaterTimes`. Its owner reports that `NoWaterTimes` is the out-of-water count, `cleanCount` goes up by 1 when a clean starts, and `powerCount` goes up when the robot is switched on. It has no charge or fall count. *Assumed:* `NoWaterTimes` is a plain number like the W2 Pro Omni's `no_water_count`; we haven't seen its value.
+The W1 Pro sends different keys ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)): `powerCount`, `cleanCount`, `day_count`, `rtc_error`, `errorTable`, `powerClock`, `cleanDuration`, `adsorption_duration`, `adsorption_total_times`, `glass_size`, `FrameCount`, `NoFrameCount`, `error_duration` and `NoWaterTimes`. Its owner reports that `NoWaterTimes` is the out-of-water count, `cleanCount` goes up by 1 when a clean starts, and `powerCount` goes up when the robot is switched on. It has no charge or fall count. In a separate sample, all 23 CRC-valid `getBuryData` replies contained a JSON integer for `NoWaterTimes` and an 8 × 8 `errorTable`. What increments `NoWaterTimes` wasn't tested.
 
 The W1 Pro's `errorTable` is 8 rows of 8 numbers. The 5th row went up when its owner unplugged it (error `3022`). They think the 6th row is error `3016`, by elimination. *Not known:* what the columns mean.
 
@@ -267,7 +272,9 @@ The start/pause button isn't counted anywhere in `key_count`; it shows up live a
 
 ## Remote control
 
-The ECOVACS HOME app needs a cloud account and an internet connection even to drive the robot over Bluetooth, so the integration's `ecovacs_winbot.drive` action replaces the app's joystick entirely.
+The integration's `ecovacs_winbot.drive` action implements the angle-based joystick seen on the W2 Pro Omni. The [W1 Pro joystick](#w1-pro-joystick) uses a different command in the app.
+
+### W2 Pro Omni joystick
 
 From an app capture (2026-11-22) and `tools/winbot_drive.py` on the window (2026-11-23, W2 Pro Omni attached to the glass):
 
@@ -280,6 +287,43 @@ From an app capture (2026-11-22) and `tools/winbot_drive.py` on the window (2026
 - **During a clean** (2026-12-12, W2 Pro Omni, twice, from Home Assistant): a drive switches the robot from `clean` to `move` right away, and about a second after the drive it goes `idle` with trigger `app`. The clean doesn't resume.
 
 The `drive` action, on the vacuum entity, takes `angle` (0 to 360), `speed` (1 to 3, default 2) and `duration` (0 to 10 seconds, default 1), repeats `wheelMove` every 100 ms for the duration, then stops. It sends 360 for an angle of 0, since 360 is what the app sends. It was tested from Home Assistant with the README's D-pad card (2026-11-26). Home Assistant's dashboard has no hold-to-drive control, so from a dashboard each press is one drive of a fixed length, not the app's continuous joystick.
+
+### W1 Pro joystick
+
+On a W1 Pro (`4xq430`, OTA 1.3.1), ECOVACS HOME on iOS sent `move` with a single `act` field. Forward and Back follow the robot's heading. Left and Right turn it. A window angle alone doesn't tell you which action to send.
+
+| Control | Request data |
+|---|---|
+| Forward | `{"act":"forward"}` |
+| Back | `{"act":"backward"}` |
+| Rotate left | `{"act":"left"}` |
+| Rotate right | `{"act":"right"}` |
+
+**Two iOS captures.** All 93 `move` writes across 14 runs received a notification with a matching `move` reply, the same ID and `{"body":{"code":0,"msg":"ok"}}` in 36–135 ms. Both CRCs matched in 90 pairs. One request and two replies had the [checksum difference](#checksum) above. All 28 joystick state pushes passed. The app sent no angle, speed, `wheelMove` or explicit release command.
+
+**Independent BLE client on macOS.** The first app capture included `clean {"act":"stop","content":{}}` before driving. Starting from a paused clean, the Mac repeated that sequence and drove forward and back. In a separate connection, with the robot already attached and idle, the Mac sent `getInfo` then `move` directly. All four directions worked without a mode switch or preceding stop. Across both tests all 124 writes had matching successful replies in 50–108 ms.
+
+| Interval | iOS | Mac, four directions |
+|---|---|---|
+| Repeated writes during a hold | 299–307 ms (median 304 ms, four holds in the first capture) | 298–322 ms (28 writes per direction) |
+| First write to `onCleanInfo` with `move` / `app` | 98–155 ms | 117–133 ms |
+| Last write to `onCleanInfo` with `idle` / `app` | 1,666–1,777 ms | 1,663–1,686 ms |
+
+Use the outer `state` to track joystick activity. In the app captures, `cleanState` stayed `{"router":"auto","motionState":"pause","direction":"botLeft","times":1}` throughout both states, even on right turns. The times above measure status messages. The captures give no individual track speeds, physical stopping times or behaviour on disconnect.
+
+#### Spot clean after joystick use
+
+The second capture includes one press of Spot. Times below are relative to that request. The robot acknowledged the request before reporting a fault. This example gives no timing guarantee or component diagnosis.
+
+| Time | Message | Observation |
+|---|---|---|
+| 0 ms | `clean` request | `{"act":"start","content":{"type":"spot"}}` |
+| +88 ms | `clean` reply | Same ID, `{"body":{"code":0,"msg":"ok"}}` |
+| +300 ms | `onCleanInfo` | `clean` / `app`, router `spot`, motionState `working` |
+| +718 ms | `onError` | `{"body":{"data":{"code":[3035]}}}` |
+| +749 ms | `onCleanInfo` | `idle` / `alert`, router still `spot`, motionState still `working` |
+
+All five frames passed the CRC check. No regular Start request was captured here. In separate BLE logs, all seven `onError [3035]` pushes were followed by `idle` / `alert` with `motionState` still `working`. The fault also occurred with routers `auto` and `depth`, between 0.4 and 15.4 s after the cleaning state push.
 
 ## Observations
 
@@ -325,13 +369,13 @@ So `setVoice` with `using` can only mute the robot, and the integration doesn't 
 | Firmware | `SVER` | `getOTAStatus.ver` only |
 | `getGlassType` | Yes | No |
 | `getCastersInfo`, `posture` | No | Yes |
-| `border` / `spot` modes | Stay as sent | Fall back to `auto` about 0.1 s after start |
+| `border` / `spot` modes | Stay as sent | Need `ts` and `seq` in the request, or they switch to `auto` after about 0.1 s. See [`clean`](#clean) |
 | Reply CRCs | Always valid in captures | Sometimes bad |
 | `getBuryData` | `lowBattery`, 9-position `clean_sum` | `low_battery`, 5-position `clean_sum` |
 
 ## Winbot W1 Pro differences
 
-As reported by one owner ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)):
+The [original report](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30) and the captures above cover the same model and OTA version.
 
 | | W2 Pro Omni | W1 Pro |
 |---|---|---|
@@ -340,16 +384,18 @@ As reported by one owner ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/i
 | `isCharging` | Follows the plug | Never sent |
 | `isEnergize` | Always 1 | Follows the plug |
 | `onCollision` | On each hit | Never seen |
-| Trigger `alert` | Never seen | Sent with errors |
+| Trigger `alert` | Never seen | Seen with `idle` on errors `3009` and `3035` |
+| App joystick | `wheelMove`, window angle and speed | [`move`, robot-relative action](#w1-pro-joystick) |
+| `clean` response | Push only | Reply and push for stop and Spot start |
 | `getBuryData` | See [Lifetime statistics](#lifetime-statistics-getburydata) | Different keys, no charge or fall count |
 
-Its owner reports that start, stop, spray, driving, automatic spraying and volume all work with the commands above.
+The original owner reported that start, stop, spray, wheels, automatic spraying and volume worked. On the second unit, a single `wheelMove` and a burst of 15 (angle 360, speed 1) during a paused clean produced no `move` state. We haven't tried `wheelMove` on that unit while attached and idle.
 
 ## Not yet known
 
-- The Mini 2's mode names: an app capture of each of its modes (Quick, Deep, Edge, Thorough, Spot) would settle why `border` and `spot` fall back to `auto`.
-- What most error codes mean (is `3016` on the W1 Pro "stuck"?), which `state` comes with the `alert` trigger, and other `state` / `trigger` values (error, fell off, low battery).
+- Which of `ts` and `seq` the Mini 2 needs in `clean` (they were only tested together).
+- What most error codes mean (is `3016` on the W1 Pro "stuck"?), and other `state` / `trigger` values (error, fell off, low battery).
 - What `border`, `direction` and `glass_type` values do, and what `water` reads when the tank has water.
-- What `wheelsStart` does while the robot is on the glass (only tested off it), and what `wheelMove` does during a clean.
+- What `wheelsStart` does while the robot is on the glass (only tested off it), and how the W1 Pro handles `move` during an active clean.
 - Whether the app varies `speed` with how far the joystick is pushed, whether it sends anything on release, and whether other `wheelMove` `act` values exist.
 - Whether the station (`WINBASE`) has anything useful.

@@ -128,6 +128,7 @@
           "app": "App ou Home Assistant",
           "work_complete": "Trabalho concluído",
           "bpc": "Pano de limpeza sujo",
+          "alert": "Alerta",
           "home_assistant": "Home Assistant"
         }
       }

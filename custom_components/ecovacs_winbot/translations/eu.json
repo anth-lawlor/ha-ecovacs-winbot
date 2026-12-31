@@ -128,6 +128,7 @@
           "app": "Aplikazioa edo Home Assistant",
           "work_complete": "Lana osatuta",
           "bpc": "Garbiketa-zapia zikin dago",
+          "alert": "Alerta",
           "home_assistant": "Home Assistant"
         }
       }

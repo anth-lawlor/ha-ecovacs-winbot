@@ -466,6 +466,35 @@ async def test_pad_dirty_event(
     assert hass.states.get(EVENT).attributes["event_type"] == "pad_dirty"
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_w1_pro_alert_after_error(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    mock_config_entry: MockConfigEntry,
+    mock_robot: MagicMock,
+    mock_robot_class: MagicMock,
+) -> None:
+    """A W1 Pro reports idle/alert after onError while motionState stays working."""
+    spot = replace(CLEANING, model_id="4xq430", router="spot")
+    await _setup(hass, mock_config_entry, mock_robot, spot)
+    on_status = mock_robot_class.call_args.kwargs["on_status"]
+
+    fault = replace(spot, error_codes=(3035,))
+    on_status(fault, Frame(FrameKind.PUSH, "onError", None, {}, crc_ok=True))
+    on_status(
+        replace(fault, state="idle", trigger="alert"),
+        Frame(FrameKind.PUSH, "onCleanInfo", None, {}, crc_ok=True),
+    )
+    await hass.async_block_till_done()
+
+    assert hass.states.get(LAST_TRIGGER).state == "alert"
+    assert hass.states.get(VACUUM).state == VacuumActivity.ERROR
+    event = hass.states.get(EVENT)
+    assert event.attributes["event_type"] == "error"
+    assert event.attributes["error_codes"] == [3035]
+    assert "doesn't know yet, please report it: alert" not in caplog.text
+
+
 @pytest.mark.parametrize("entity_id", [BUMPER, LAST_TRIGGER])
 async def test_disabled_by_default(
     hass: HomeAssistant,
