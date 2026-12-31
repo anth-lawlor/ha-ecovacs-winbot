@@ -139,7 +139,7 @@ This switch replaced **Let the app connect** (which worked the other way round: 
 
 ### Remote control
 
-On the **W2 Pro Omni**, the **Drive** action (below) drives the robot without the app, like the app's joystick. The robot first turns to face the direction, then drives, and it may back up instead of turning around. It stops by itself about a second after the last move message, also if the connection drops, and stops when it bumps into the frame.
+On the **W2 Pro Omni**, the **Drive** action (below) drives the robot without the app, like the app's joystick. The robot first turns to face the direction, then drives, and it may back up instead of turning around. It stops by itself about a second after the last move message, also if the connection drops, and stops when it bumps into the frame. The same move command works on the **Mini 2**.
 
 On the **W1 Pro**, ECOVACS HOME uses [robot-relative joystick commands](docs/protocol.md#w1-pro-joystick). The Drive action below sends window angles. Its compatibility with the W1 Pro is unconfirmed.
 

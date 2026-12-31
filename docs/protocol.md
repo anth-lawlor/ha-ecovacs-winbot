@@ -369,7 +369,7 @@ So `setVoice` with `using` can only mute the robot, and the integration doesn't 
 | Firmware | `SVER` | `getOTAStatus.ver` only |
 | `getGlassType` | Yes | No |
 | `getCastersInfo`, `posture` | No | Yes |
-| `border` / `spot` modes | Stay as sent | Fall back to `auto` about 0.1 s after start |
+| `border` / `spot` modes | Stay as sent | Need `ts` and `seq` in the request, or they switch to `auto` after about 0.1 s. See [`clean`](#clean) |
 | Reply CRCs | Always valid in captures | Sometimes bad |
 | `getBuryData` | `lowBattery`, 9-position `clean_sum` | `low_battery`, 5-position `clean_sum` |
 
@@ -393,7 +393,7 @@ The original owner reported that start, stop, spray, wheels, automatic spraying 
 
 ## Not yet known
 
-- The Mini 2's mode names: an app capture of each of its modes (Quick, Deep, Edge, Thorough, Spot) would settle why `border` and `spot` fall back to `auto`.
+- Which of `ts` and `seq` the Mini 2 needs in `clean` (they were only tested together).
 - What most error codes mean (is `3016` on the W1 Pro "stuck"?), and other `state` / `trigger` values (error, fell off, low battery).
 - What `border`, `direction` and `glass_type` values do, and what `water` reads when the tank has water.
 - What `wheelsStart` does while the robot is on the glass (only tested off it), and how the W1 Pro handles `move` during an active clean.
