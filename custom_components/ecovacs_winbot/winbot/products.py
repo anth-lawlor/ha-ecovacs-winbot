@@ -65,6 +65,9 @@ WINBOT_W1_PRO: frozenset[str] = frozenset({"19xe25", "4xq430", "62uooe", "gcmyi7
 # a mode change (issue #37). The W2 Pro Omni's app sends neither.
 MINI_2_CLEAN: frozenset[str] = frozenset({"zbsb7p"})
 
+# Models whose app has the Quick (auto) and Thorough (fine) modes (issue #37).
+QUICK_AND_THOROUGH: frozenset[str] = frozenset({"zbsb7p"})
+
 _ADVERTISED_NAME = re.compile(r"^WINBOT_([0-9a-z]+)_")
 
 
@@ -101,6 +104,11 @@ def reports_plugged_in(model_id: str | None) -> bool:
 def sends_clean_like_mini_2(model_id: str | None) -> bool:
     """Return True for models whose clean commands carry ts, seq, and windowType for Spot."""
     return model_id in MINI_2_CLEAN
+
+
+def has_quick_and_thorough(model_id: str | None) -> bool:
+    """Return True for models with the Quick (auto) and Thorough (fine) modes."""
+    return model_id in QUICK_AND_THOROUGH
 
 
 def model_id_from_name(name: str | None) -> str | None:

@@ -606,6 +606,7 @@
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'depth',
         'auto',
+        'fine',
         'border',
         'spot',
         'return',
@@ -650,6 +651,7 @@
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'depth',
         'auto',
+        'fine',
         'border',
         'spot',
         'return',

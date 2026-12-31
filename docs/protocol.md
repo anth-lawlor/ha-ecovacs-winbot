@@ -133,7 +133,7 @@ The integration's Error code sensor shows the codes as they come, comma-separate
 
 Pause shows as state `clean` with motionState `pause`. A stop from the app or button is `idle` + `app`/`button`, never `workComplete`, so a "finished" event can key on `workComplete` alone. A dirty-pad stop (`bpc`) isn't a finish either: the window may not be done.
 
-- `cleanState.router` is the current mode: `depth`, `auto`, `border`, `spot`, `return`, `control` seen. Pressing the W2 Pro Omni's mode button switched depth → auto, and `border` went 1 → 0 at the same time (*meaning unconfirmed*).
+- `cleanState.router` is the current mode: `depth`, `auto`, `fine`, `border`, `spot`, `return`, `control` seen (`fine` on the Mini 2). Pressing the W2 Pro Omni's mode button switched depth → auto, and `border` went 1 → 0 at the same time (*meaning unconfirmed*).
 - A return from idle goes `idle` → `clean` with router `return`, then `idle` + `workComplete`. It isn't a new clean, so the integration doesn't fire `started` for it.
 - `cleanState.motionState`: `pause` while idle before the run, `working` during it, and it **stays `working` after `workComplete`**. Don't use it to detect the end.
 - `cleanState.duration` is the timed-clean setting, not elapsed time: it stayed `0` through a full untimed clean (20 polls over 2 minutes). No source of elapsed time on the robot is known.
@@ -157,7 +157,7 @@ The main command. Request data: `{"act": <act>, "content": {...}}`.
 
 | Field | Values seen | Meaning |
 |---|---|---|
-| `type` | `depth`, `border`, `spot`, `return` | Cleaning mode. `return` = go back (it ended with `workComplete` about a second later) |
+| `type` | `depth`, `border`, `spot`, `return`, and on the Mini 2 `auto` and `fine` | Cleaning mode. `return` = go back (it ended with `workComplete` about a second later) |
 | `border` | `0`, `1` | Edge cleaning on/off (*reading*; the app toggled it alongside mode changes) |
 | `duration` | `0`, `5`, `10` | Timed clean in minutes: `10` = the app's 10-minute timed clean, `5` = the 5-minute clean (sent from Home Assistant, the robot ran it), `0` = until done. Echoed in `cleanState.duration` |
 | `windowType` | `inner` | Only `inner` seen; absent for `spot` and `return` (the Mini 2's app sends it for `spot` too) |
@@ -182,7 +182,15 @@ Its app adds two fields around `act` and `content` in every `clean` request, and
 - With `ts` and `seq`, Home Assistant's pause, resume, stop and Spot all worked (2026-12-30), and so did a start from idle on the glass right after Home Assistant restarted (so after a new connection). One start sent about 10 s after a reconnection got no `onCleanInfo`; the same start from the same state worked 4 minutes later, so the cause isn't known.
 - The W2 Pro Omni's app sends no `ts` or `seq`, and no `windowType` for `spot`; how other models react to them hasn't been tested.
 
-Its app lists the modes Quick, Deep, Edge, Thorough, Spot and Remote control.
+Its app lists the modes Quick, Deep, Edge, Thorough, Spot and Remote control. The capture gave their `type`, and the integration offers Quick and Thorough on the Mini 2 only (`products.QUICK_AND_THOROUGH`):
+
+| App (Mini 2) | `type` | `border` |
+|---|---|---|
+| Quick | `auto` | 0 |
+| Deep | `depth` | 1 |
+| Edge | `border` | 0 |
+| Thorough | `fine` | 0 |
+| Spot | `spot` | 0 |
 
 ### Other commands
 
