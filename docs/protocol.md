@@ -16,6 +16,8 @@ Unless a section says otherwise, everything below was seen on the W2 Pro Omni. W
 
 The W2 Pro Omni and Mini 2 only work while attached to the glass: the robot has to be switched on and placed on the window (holding its start button) before a `clean` command does anything. The app asks for the same, so there's no remote start from scratch.
 
+The ECOVACS HOME app needs an active cloud account and an internet connection to do anything at all with the robot, even though it controls it over Bluetooth. The integration needs neither.
+
 ## Devices
 
 | Advertised name | What it is | Manufacturer data | Notes |
@@ -272,7 +274,7 @@ The start/pause button isn't counted anywhere in `key_count`; it shows up live a
 
 ## Remote control
 
-The ECOVACS HOME app needs an active cloud account and an internet connection to do anything at all with the robot, even though it controls it over Bluetooth. The integration needs neither. Its `ecovacs_winbot.drive` action implements the angle-based joystick seen on the W2 Pro Omni. The [W1 Pro joystick](#w1-pro-joystick) uses a different command in the app.
+The integration's `ecovacs_winbot.drive` action implements the angle-based joystick seen on the W2 Pro Omni. The [W1 Pro joystick](#w1-pro-joystick) uses a different command in the app.
 
 ### W2 Pro Omni joystick
 
