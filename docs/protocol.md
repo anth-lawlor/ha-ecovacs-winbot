@@ -272,7 +272,7 @@ The start/pause button isn't counted anywhere in `key_count`; it shows up live a
 
 ## Remote control
 
-The ECOVACS HOME app needs a cloud account and an internet connection even to drive the robot over Bluetooth. The integration doesn't. Its `ecovacs_winbot.drive` action implements the angle-based joystick seen on the W2 Pro Omni. The [W1 Pro joystick](#w1-pro-joystick) uses a different command in the app.
+The ECOVACS HOME app needs an active cloud account and an internet connection to do anything at all with the robot, even though it controls it over Bluetooth. The integration needs neither. Its `ecovacs_winbot.drive` action implements the angle-based joystick seen on the W2 Pro Omni. The [W1 Pro joystick](#w1-pro-joystick) uses a different command in the app.
 
 ### W2 Pro Omni joystick
 
