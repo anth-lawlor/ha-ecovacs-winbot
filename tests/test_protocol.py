@@ -9,7 +9,7 @@ from pytest_homeassistant.components.bluetooth import generate_ble_device
 
 from custom_components.ecovacs_winbot.winbot import CleanMode, WinbotClient, WinbotStatus, redact
 from custom_components.ecovacs_winbot.winbot.models import apply_info, apply_section, parse_stats
-from custom_components.ecovacs_winbot.winbot.protocol import crc8
+from custom_components.ecovacs_winbot.winbot.protocol import crc8, decode_frame
 
 
 def test_redact_hides_robot_identifiers() -> None:
@@ -122,6 +122,30 @@ def test_push_with_bad_crc_is_dropped(corrupt: bool, level: int | None) -> None:
     body = b'{"body":{"code":0,"data":{"value":3,"isCharging":0,"isEnergize":0,"isLow":0}}}'
     client._handle_notify(None, bytearray(_push("onBatteryInfo", body, corrupt=corrupt)))
     assert client.status.battery_level == level
+
+
+def _inner_with_crc(crc: int) -> bytes:
+    """Return a push (without its first 3 bytes and CRC) whose computed CRC is crc."""
+    for value in range(5000):
+        inner = b'onTest\0j{"body":{"data":{"value":%d}}}' % value
+        if crc8(inner) == crc:
+            return inner
+    raise AssertionError(f"no frame found for CRC {crc:#x}")
+
+
+@pytest.mark.parametrize(("computed", "sent"), [(0x0A, 0x14), (0x5C, 0x66), (0x60, 0x6A)])
+def test_substituted_crc_is_accepted(computed: int, sent: int) -> None:
+    """Newline, backslash and backtick CRCs arrive 10 higher; both forms are valid."""
+    inner = _inner_with_crc(computed)
+    assert decode_frame(b"`FR" + inner + bytes([sent])).crc_ok
+    assert decode_frame(b"`FR" + inner + bytes([computed])).crc_ok
+    assert not decode_frame(b"`FR" + inner + bytes([sent + 1])).crc_ok
+
+
+def test_other_crcs_have_no_substitute() -> None:
+    """A CRC 10 higher than an ordinary one is still wrong, and an ordinary 0x6A is still right."""
+    assert not decode_frame(b"`FR" + _inner_with_crc(0x20) + b"\x2a").crc_ok
+    assert decode_frame(b"`FR" + _inner_with_crc(0x6A) + b"\x6a").crc_ok
 
 
 def _battery(value: int, *, plugged_in: bool) -> dict[str, int]:
