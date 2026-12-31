@@ -22,8 +22,8 @@ The ECOVACS HOME app only talks to the Winbot over Bluetooth, and iOS suspends t
 
 - Winbot W2 Pro Omni (firmware 2.6.0): tested
 - Winbot Mini: untested (reviews say it doesn't join Wi-Fi)
-- Winbot Mini 2 (firmware 3.6.0): works, reported by a user ([#7](https://github.com/vemboy200/ha-ecovacs-winbot/issues/7)). It doesn't report a battery level, so it gets Battery low and Plugged in instead of Battery
-- Winbot W1 Pro (OTA version 1.3.1): mostly works over Bluetooth, reported by a user ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). It gets Plugged in instead of Charging. Listed here because [a review](https://en.techreviewer.de/ecovacs-winbot-w1-pro-test/) says the app connects over Bluetooth instead of Wi-Fi
+- Winbot Mini 2 (firmware 3.6.0): works, reported by a user ([#7](https://github.com/vemboy200/ha-ecovacs-winbot/issues/7)). It doesn't report a battery level, so it gets Battery low and Plugged in instead of Battery. It also has two more cleaning modes, Quick and Thorough
+- Winbot W1 Pro (OTA version 1.3.1): mostly works, reported by a user ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)), and a second owner sent captures of its app ([#42](https://github.com/vemboy200/ha-ecovacs-winbot/pull/42)). It gets Plugged in instead of Charging, and the Drive action may not work (see [Known limitations](#winbot-w1-pro)). Listed here because [a review](https://en.techreviewer.de/ecovacs-winbot-w1-pro-test/) says the app connects over Bluetooth instead of Wi-Fi
 
 **Bluetooth, Wi-Fi not confirmed either way**
 
@@ -432,10 +432,19 @@ These apply to every model tested so far (see [Supported devices](#supported-dev
 
 ### Winbot Mini 2
 
-Found by a user in [#7](https://github.com/vemboy200/ha-ecovacs-winbot/issues/7).
+Found by a user in [#7](https://github.com/vemboy200/ha-ecovacs-winbot/issues/7) and [#37](https://github.com/vemboy200/ha-ecovacs-winbot/issues/37).
 
 - **No battery level.** It only reports battery low and whether it's plugged in, so it gets Battery low and Plugged in instead of Battery.
 - **Goes silent when unplugged on the glass.** It keeps cleaning on its backup battery but stops answering on the open connection. Home Assistant disconnects and reconnects on the next check to see the change.
+- **Edge turns into Quick.** After about half a minute along the edges, the robot carries on cleaning in Quick, and the mode shown changes with it. It does the same from the ECOVACS HOME app.
+- **Spot is short.** It ends by itself after about 12 seconds.
+
+### Winbot W1 Pro
+
+Found by two users in [#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30) and [#42](https://github.com/vemboy200/ha-ecovacs-winbot/pull/42).
+
+- **Battery only updates while unplugged.** Plugged in, the robot reports 0, so Battery keeps the last reading.
+- **The Drive action may not work.** Its app drives with a different command (forward, back, turn left, turn right), which the integration doesn't send yet. The command Drive sends did nothing during a paused clean, and hasn't been tried while the robot is idle on the glass.
 
 ## Troubleshooting
 
