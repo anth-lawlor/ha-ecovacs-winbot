@@ -16,6 +16,8 @@ Unless a section says otherwise, everything below was seen on the W2 Pro Omni. W
 
 The W2 Pro Omni and Mini 2 only work while attached to the glass: the robot has to be switched on and placed on the window (holding its start button) before a `clean` command does anything. The app asks for the same, so there's no remote start from scratch.
 
+The ECOVACS HOME app needs an active cloud account and an internet connection to do anything at all with the robot, even though it controls it over Bluetooth. The integration needs neither.
+
 ## Devices
 
 | Advertised name | What it is | Manufacturer data | Notes |
@@ -81,7 +83,7 @@ Request data: `{"timestamp": <unix seconds>}`. One reply carries the whole statu
 | `getBatteryInfo` | `value`, `isCharging`, `isEnergize`, `isLow` | See [Battery](#battery) |
 | `getAdsorption` | `adsorption` (string `"0"`/`"1"`) | `"1"` = suction on, attached to glass. Same on the W2 Pro Omni and the Mini 2 (#22) |
 | `getRobotInfo` | `SN`, `MAC`, `DID`, `MID`, `VVER`, `SVER`, `BVER` | See [Identity and firmware](#identity-and-firmware). The Mini 2 has no `SVER` |
-| `getCleanInfo` | `state`, `trigger`, `cleanState{router, motionState, direction, border, duration}` | See [Clean state](#clean-state). The Mini 2 also sends `posture` (2 seen) and no `border` or `duration` while idle |
+| `getCleanInfo` | `state`, `trigger`, `cleanState{router, motionState, direction, border, duration}` | See [Clean state](#clean-state). The Mini 2 also sends `posture` (2 seen) and no `border` or `duration` while idle. The W1 Pro's `onCleanInfo` had `times` (1 seen) and `direction` `botLeft`, and no `border` or `duration` ([#42](https://github.com/vemboy200/ha-ecovacs-winbot/pull/42)) |
 | `getError` | `code` (list) | `[0]` = no error. See [Errors](#errors) |
 | `getOTAStatus` | `status`, `progress`, `ver` | `ver` matches `SVER` on the W2 Pro Omni. On the Mini 2 it's the only firmware version, and the integration falls back to it |
 | `getSprayInfo` | `auto` | Automatic spraying. `water` is only ever pushed, see `onSprayInfo` |
@@ -91,7 +93,7 @@ Request data: `{"timestamp": <unix seconds>}`. One reply carries the whole statu
 
 ### Battery
 
-- `value` is a 5-step level (5 = full, 4 ≈ 80%), not a percentage, on the W2 Pro Omni. On the W1 Pro it's a percentage while unplugged (one reading so far, 85) and always 0 while plugged in ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)). The Mini 2 sends no `value`: it runs on mains while cleaning and has only a backup battery.
+- `value` is a 5-step level (5 = full, 4 ≈ 80%), not a percentage, on the W2 Pro Omni. On the W1 Pro it's a percentage while unplugged (one reading so far, 85) and always 0 while plugged in ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30); a second owner's 231 readings on mains were all 0 too, [#42](https://github.com/vemboy200/ha-ecovacs-winbot/pull/42)). The Mini 2 sends no `value`: it runs on mains while cleaning and has only a backup battery.
 - `isCharging` follows the plug on the W2 Pro Omni, not whether the battery is still charging: it stayed 1 after the robot was full (see [Switching off on the charger](#switching-off-on-the-charger-2026-11-23)). On the Mini 2 it stayed 0 in every reading, and the W1 Pro never sends it.
 - `isEnergize` stays 1 on the W2 Pro Omni, even unplugged, so its meaning there is unknown. On the Mini 2 it tracks the plug: unplugged mid-clean on the glass, a fresh connection read `isEnergize: 0, isLow: 1, isCharging: 0`. It follows the plug on the W1 Pro too.
 - `isLow` is the low-battery flag.
@@ -220,7 +222,7 @@ Its app lists the modes Quick, Deep, Edge, Thorough, Spot and Remote control. Th
 | `onGlassType` | `type`, `area` | Shortly after start |
 | `onSprayInfo` | `auto`, `water` | Mid-clean; `water: 0` = **out of water** (the robot's voice said so at the same moment). Never sent with water present: nothing after a refill, a clean start, a manual spray, or a finished clean with a full tank. `water` can't be polled: `getSprayInfo` only returns `auto` |
 | `onCollision` | `direction` | Always `{"direction": "br,"}`, whichever edge, corner or bumper was hit, so it doesn't say which side. The trailing comma suggests a list. *Reading:* `br` means "bumper". The W1 Pro never sent it, even with its bumpers pressed during a clean ([#30](https://github.com/vemboy200/ha-ecovacs-winbot/issues/30)) |
-| `onError` | `code` | Mini 2: `3007` twice when unplugged on the glass (see [Errors](#errors)). W1 Pro: `3022` when unplugged, then `[0]` once it clears |
+| `onError` | `code` | Mini 2: `3007` twice when unplugged on the glass (see [Errors](#errors)). W1 Pro: `3022` when unplugged, then `[0]` once it clears, and `3009`, `3034` and `3035` (see [Errors](#errors)) |
 
 ## Lifetime statistics: `getBuryData`
 
@@ -370,7 +372,7 @@ So `setVoice` with `using` can only mute the robot, and the integration doesn't 
 | `getGlassType` | Yes | No |
 | `getCastersInfo`, `posture` | No | Yes |
 | `border` / `spot` modes | Stay as sent | Need `ts` and `seq` in the request, or they switch to `auto` after about 0.1 s. See [`clean`](#clean) |
-| Reply CRCs | Always valid in captures | Sometimes bad |
+| Reply CRCs | Always valid in captures | Sometimes don't match (see [Checksum](#checksum)) |
 | `getBuryData` | `lowBattery`, 9-position `clean_sum` | `low_battery`, 5-position `clean_sum` |
 
 ## Winbot W1 Pro differences
